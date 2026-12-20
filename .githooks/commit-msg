@@ -1,20 +1,31 @@
 #!/bin/sh
 
 # Get the commit message from the file Git passes as the first argument
-COMMIT_MSG_FILE=$1
-COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+msg_file=$1
+COMMIT_MSG=$(tr -d '\r' < "$msg_file" | grep -v '^#' | grep -v '^[[:space:]]*$' | head -n 1)
 
 # Define the regex pattern
 # Note: Bash regex for length {1,50} is handled via a standard comparison or extended regex
 REGEX="^(feat|fix|docs|style|refactor|perf|test|chore): .{1,50}$"
 
-if [[ ! $COMMIT_MSG =~ $REGEX ]]; then
-    echo "Commit message does not match the required format."
-    echo "Expected format: <type>: <description>"
-    echo "Where <type> is one of: feat, fix, docs, style, refactor, perf, test, chore"
-    echo "And <description> is a brief summary of the changes (max 50 characters)."
-    exit 1
+# Messages that Git writes itself are always accepted.
+case $COMMIT_MSG in
+    "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*)
+        exit 0
+        ;;
+esac
+
+if printf '%s\n' "$COMMIT_MSG" | grep -Eq $REGEX; then
+    exit 0
 fi
+
+cat >&2 <<EOF
+Commit message does not match the required format.
+Expected format: <type>: <description>
+Where <type> is one of: feat, fix, docs, style, refactor, perf, test, chore
+And <description> is a brief summary of the changes (max 50 characters).
+EOF
+exit 1
 
 echo "Commit message is valid."
 exit 0

@@ -15,7 +15,7 @@ case $COMMIT_MSG in
         ;;
 esac
 
-if printf '%s\n' "$COMMIT_MSG" | grep -Eq '$REGEX'; then
+if printf '%s\n' "$COMMIT_MSG" | grep -Eq "$REGEX"; then
     exit 0
 fi
 
